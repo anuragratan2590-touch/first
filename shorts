@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shorts</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0a;
+    --accent: #ff3366;
+    --accent2: #ff6b35;
+    --text: #fff;
+    --muted: rgba(255,255,255,0.45);
+  }
+
+  html {
+    scroll-snap-type: y mandatory;
+    overflow-y: scroll;
+    background: var(--bg);
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar { display: none; }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* Header */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center;
+    padding: 14px 20px;
+    background: linear-gradient(to bottom, rgba(10,10,10,0.96) 60%, transparent);
+    pointer-events: none;
+  }
+  .logo {
+    font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .logo span { font-weight: 300; }
+
+  /* Section Headers */
+  .section-header {
+    height: 100svh;
+    scroll-snap-align: start;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .section-header .bg-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 60%, rgba(255,51,102,0.10) 0%, transparent 65%);
+  }
+  .section-header::after {
+    content: '';
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
+    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.05), transparent);
+  }
+  .label {
+    font-size: clamp(3rem, 12vw, 6rem);
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    position: relative; z-index: 1; line-height: 1;
+  }
+  .sublabel {
+    margin-top: 10px; font-size: 0.78rem; font-weight: 300;
+    color: var(--muted); letter-spacing: 0.25em; text-transform: uppercase;
+    position: relative; z-index: 1;
+  }
+
+  .level-easy     .label { color: #4ade80; }
+  .level-moderate .label { color: #facc15; }
+  .level-high     .label { color: #f97316; }
+  .level-insane   .label { color: var(--accent); text-shadow: 0 0 50px rgba(255,51,102,0.55); }
+  .level-finish   .label {
+    background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  /* Scroll hint */
+  .scroll-hint {
+    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    animation: bob 2s ease-in-out infinite; z-index: 2; pointer-events: none;
+  }
+  .scroll-hint span { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; }
+  @keyframes bob {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(7px); }
+  }
+
+  /* Video Slide */
+  .video-slide {
+    height: 100svh;
+    scroll-snap-align: start;
+    display: flex; align-items: center; justify-content: center;
+    padding: 56px 12px 12px;
+  }
+
+  .video-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: min(calc((100svh - 68px) * 16 / 9), 100%);
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.07);
+  }
+
+  .video-wrapper iframe {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: none;
+  }
+
+  /* Progress dots */
+  .progress-dots {
+    position: fixed; right: 8px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 6px; z-index: 50;
+  }
+  .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    transition: transform 0.3s, background 0.3s;
+    cursor: pointer;
+  }
+  .dot.active           { background: var(--accent); transform: scale(1.6); }
+  .dot.section-dot      { background: transparent; border: 1px solid rgba(255,255,255,0.22); }
+  .dot.section-dot.active { background: #fff; border-color: #fff; }
+
+  @media (min-width: 600px) {
+    .video-slide { padding: 64px 20px 20px; }
+  }
+  @media (min-width: 960px) {
+    .video-wrapper { max-width: min(calc((100svh - 88px) * 16 / 9), 900px); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">S<span>hort</span>s</div>
+</header>
+
+<div id="feed"></div>
+<div class="progress-dots" id="dots"></div>
+
+<script>
+const SECTIONS = [
+  {
+    level: 'easy', label: 'Easy', sublabel: 'Warm up',
+    videos: ['snoopysmoggyteal','butterysombernatterjacktoad']
+  },
+  {
+    level: 'moderate', label: 'Moderate', sublabel: 'Getting spicy',
+    videos: ['palevioletredbrowniriomotecat','adorablevoluminousrainbowfish',
+             'gloriousdarlingiggypops','parchedidlearcticwolf','immaculatestifffoxterrier']
+  },
+  {
+    level: 'high', label: 'High', sublabel: 'Heating up',
+    videos: ['blackwaterloggedoryx','aromaticimpolitegrackle',
+             'biodegradablegloomysteed','pushyactivearcherfish']
+  },
+  {
+    level: 'insane', label: 'Insane', sublabel: 'You asked for it',
+    videos: []
+  },
+  {
+    level: 'finish', label: 'Finish', sublabel: 'The final stretch',
+    videos: ['thornystaidarrowcrab','mediumspringgreenunwittingneondwarfgourami']
+  },
+];
+
+// Build flat slide list
+const slides = [];
+SECTIONS.forEach(sec => {
+  slides.push({ type: 'section', level: sec.level, label: sec.label, sublabel: sec.sublabel });
+  sec.videos.forEach(id => slides.push({ type: 'video', level: sec.level, gifId: id }));
+});
+
+// Embed URL: hd=2 (HD), muted=0 (unmuted/sound on), autoplay=1, controls=1 (native buttons)
+function embedUrl(gifId) {
+  return `https://www.redgifs.com/ifr/${gifId}?hd=2&muted=0&autoplay=1&controls=1`;
+}
+
+const feed = document.getElementById('feed');
+const dotsWrap = document.getElementById('dots');
+const iframeMap = {};
+
+slides.forEach((slide, idx) => {
+  const el = document.createElement('div');
+  el.dataset.idx = idx;
+
+  if (slide.type === 'section') {
+    el.className = `section-header level-${slide.level}`;
+    el.innerHTML = `
+      <div class="bg-glow"></div>
+      <div class="label">${slide.label}</div>
+      <div class="sublabel">${slide.sublabel}</div>
+      <div class="scroll-hint">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12l7 7 7-7"/>
+        </svg>
+        <span>Scroll</span>
+      </div>`;
+  } else {
+    el.className = 'video-slide';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'video-wrapper';
+    const iframe = document.createElement('iframe');
+    // store src, don't load yet
+    iframe.dataset.src = embedUrl(slide.gifId);
+    iframe.allow = 'autoplay; fullscreen';
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.setAttribute('scrolling', 'no');
+    wrapper.appendChild(iframe);
+    el.appendChild(wrapper);
+    iframeMap[idx] = iframe;
+  }
+
+  feed.appendChild(el);
+
+  // Dot
+  const dot = document.createElement('div');
+  dot.className = 'dot' + (slide.type === 'section' ? ' section-dot' : '');
+  dot.addEventListener('click', () => el.scrollIntoView({ behavior: 'smooth' }));
+  dotsWrap.appendChild(dot);
+});
+
+const allDots = Array.from(dotsWrap.children);
+const allSlides = Array.from(feed.children);
+
+// IntersectionObserver: load visible video, unload hidden ones
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    const idx = parseInt(entry.target.dataset.idx, 10);
+    const slide = slides[idx];
+
+    if (entry.isIntersecting) {
+      // Update dots
+      allDots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+
+    if (slide.type !== 'video') return;
+    const iframe = iframeMap[idx];
+    if (!iframe) return;
+
+    if (entry.isIntersecting) {
+      // Load only if not already loaded
+      const currentSrc = iframe.getAttribute('src');
+      if (!currentSrc) {
+        iframe.src = iframe.dataset.src;
+      }
+    } else {
+      // Unload → kills playback and network
+      iframe.removeAttribute('src');
+    }
+  });
+}, { threshold: 0.55 });
+
+allSlides.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
