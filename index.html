@@ -2,169 +2,192 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Shorts</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
   :root {
-    --bg: #0a0a0a;
+    --bg: #000;
     --accent: #ff3366;
     --accent2: #ff6b35;
-    --text: #fff;
-    --muted: rgba(255,255,255,0.45);
+    --muted-text: rgba(255,255,255,0.45);
   }
 
-  html {
-    scroll-snap-type: y mandatory;
-    overflow-y: scroll;
+  html, body {
+    width: 100%; height: 100%;
     background: var(--bg);
-    scrollbar-width: none;
-  }
-  html::-webkit-scrollbar { display: none; }
-
-  body {
     font-family: 'Poppins', sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    color: #fff;
+    overflow: hidden; /* we control scroll on #feed */
   }
 
-  /* Header */
-  header {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    display: flex; align-items: center;
-    padding: 14px 20px;
-    background: linear-gradient(to bottom, rgba(10,10,10,0.96) 60%, transparent);
-    pointer-events: none;
+  /* ── Main scroll container ── */
+  #feed {
+    width: 100%;
+    height: 100dvh;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
-  .logo {
-    font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .logo span { font-weight: 300; }
+  #feed::-webkit-scrollbar { display: none; }
 
-  /* Section Headers */
-  .section-header {
-    height: 100svh;
+  /* ── Every slide = exactly 1 viewport ── */
+  .slide {
+    width: 100%;
+    height: 100dvh;
     scroll-snap-align: start;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    position: relative; overflow: hidden;
+    scroll-snap-stop: always;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+    background: #000;
   }
-  .section-header .bg-glow {
-    position: absolute; inset: 0;
-    background: radial-gradient(ellipse at 50% 60%, rgba(255,51,102,0.10) 0%, transparent 65%);
+
+  /* ══════════════════════════════════════
+     VIDEO SLIDE
+     The iframe fills 100% of the slide.
+     On wide screens we letterbox with black bars.
+  ══════════════════════════════════════ */
+  .video-slide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .section-header::after {
-    content: '';
-    position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
-    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.05), transparent);
+
+  .video-inner {
+    /* 9:16 portrait ratio, fills height, letterboxed on wide screens */
+    position: relative;
+    height: 100%;
+    /* width = height * 9/16, but never wider than 100vw */
+    width: min(calc(100dvh * 9 / 16), 100vw);
+    background: #000;
+    flex-shrink: 0;
   }
-  .label {
-    font-size: clamp(3rem, 12vw, 6rem);
-    font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-    position: relative; z-index: 1; line-height: 1;
+
+  .video-inner iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
   }
-  .sublabel {
-    margin-top: 10px; font-size: 0.78rem; font-weight: 300;
-    color: var(--muted); letter-spacing: 0.25em; text-transform: uppercase;
+
+  /* ══════════════════════════════════════
+     SECTION SLIDE
+  ══════════════════════════════════════ */
+  .section-slide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+
+  .section-slide .glow {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 55%, rgba(255,51,102,0.12) 0%, transparent 65%);
+  }
+
+  .section-slide .s-label {
+    font-size: clamp(3.2rem, 14vw, 7rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    line-height: 1;
+    position: relative; z-index: 1;
+  }
+  .section-slide .s-sub {
+    margin-top: 12px;
+    font-size: 0.75rem;
+    font-weight: 300;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--muted-text);
     position: relative; z-index: 1;
   }
 
-  .level-easy     .label { color: #4ade80; }
-  .level-moderate .label { color: #facc15; }
-  .level-high     .label { color: #f97316; }
-  .level-insane   .label { color: var(--accent); text-shadow: 0 0 50px rgba(255,51,102,0.55); }
-  .level-finish   .label {
+  .level-easy     .s-label { color: #4ade80; }
+  .level-moderate .s-label { color: #facc15; }
+  .level-high     .s-label { color: #f97316; }
+  .level-insane   .s-label { color: var(--accent); text-shadow: 0 0 60px rgba(255,51,102,0.6); }
+  .level-finish   .s-label {
     background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
 
-  /* Scroll hint */
+  /* Scroll hint arrow */
   .scroll-hint {
-    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 5px;
-    animation: bob 2s ease-in-out infinite; z-index: 2; pointer-events: none;
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    animation: bob 2s ease-in-out infinite;
+    pointer-events: none; z-index: 2;
   }
-  .scroll-hint span { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; }
+  .scroll-hint span {
+    font-size: 0.58rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--muted-text);
+  }
   @keyframes bob {
     0%,100% { transform: translateX(-50%) translateY(0); }
-    50%      { transform: translateX(-50%) translateY(7px); }
+    50%      { transform: translateX(-50%) translateY(8px); }
   }
 
-  /* Video Slide */
-  .video-slide {
-    height: 100svh;
-    scroll-snap-align: start;
-    display: flex; align-items: center; justify-content: center;
-    padding: 56px 12px 12px;
+  /* ── Floating logo (on section slides only) ── */
+  .float-logo {
+    position: absolute; top: env(safe-area-inset-top, 14px); left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.1rem; font-weight: 700; letter-spacing: -0.4px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    z-index: 10; pointer-events: none;
+    padding-top: 14px;
   }
+  .float-logo span { font-weight: 300; }
 
-  .video-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: min(calc((100svh - 68px) * 16 / 9), 100%);
-    aspect-ratio: 16 / 9;
-    background: #000;
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.07);
-  }
-
-  .video-wrapper iframe {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    border: none;
-  }
-
-  /* Progress dots */
-  .progress-dots {
-    position: fixed; right: 8px; top: 50%; transform: translateY(-50%);
-    display: flex; flex-direction: column; gap: 6px; z-index: 50;
+  /* ── Progress dots (right edge) ── */
+  #dots {
+    position: fixed; right: 10px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 7px;
+    z-index: 100; pointer-events: none;
   }
   .dot {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: rgba(255,255,255,0.18);
-    transition: transform 0.3s, background 0.3s;
-    cursor: pointer;
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: transform 0.25s, background 0.25s;
+    pointer-events: auto; cursor: pointer;
   }
-  .dot.active           { background: var(--accent); transform: scale(1.6); }
-  .dot.section-dot      { background: transparent; border: 1px solid rgba(255,255,255,0.22); }
-  .dot.section-dot.active { background: #fff; border-color: #fff; }
-
-  @media (min-width: 600px) {
-    .video-slide { padding: 64px 20px 20px; }
-  }
-  @media (min-width: 960px) {
-    .video-wrapper { max-width: min(calc((100svh - 88px) * 16 / 9), 900px); }
-  }
+  .dot.active           { background: var(--accent); transform: scale(1.8); }
+  .dot.s-dot            { background: transparent; border: 1px solid rgba(255,255,255,0.3); }
+  .dot.s-dot.active     { background: #fff; border-color: #fff; }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">S<span>hort</span>s</div>
-</header>
-
 <div id="feed"></div>
-<div class="progress-dots" id="dots"></div>
+<div id="dots"></div>
 
 <script>
 const SECTIONS = [
   {
     level: 'easy', label: 'Easy', sublabel: 'Warm up',
-    videos: ['snoopysmoggyteal','butterysombernatterjacktoad']
+    videos: ['snoopysmoggyteal', 'butterysombernatterjacktoad']
   },
   {
     level: 'moderate', label: 'Moderate', sublabel: 'Getting spicy',
-    videos: ['palevioletredbrowniriomotecat','adorablevoluminousrainbowfish',
-             'gloriousdarlingiggypops','parchedidlearcticwolf','immaculatestifffoxterrier']
+    videos: [
+      'palevioletredbrowniriomotecat', 'adorablevoluminousrainbowfish',
+      'gloriousdarlingiggypops', 'parchedidlearcticwolf', 'immaculatestifffoxterrier'
+    ]
   },
   {
     level: 'high', label: 'High', sublabel: 'Heating up',
-    videos: ['blackwaterloggedoryx','aromaticimpolitegrackle',
-             'biodegradablegloomysteed','pushyactivearcherfish']
+    videos: [
+      'blackwaterloggedoryx', 'aromaticimpolitegrackle',
+      'biodegradablegloomysteed', 'pushyactivearcherfish'
+    ]
   },
   {
     level: 'insane', label: 'Insane', sublabel: 'You asked for it',
@@ -172,96 +195,90 @@ const SECTIONS = [
   },
   {
     level: 'finish', label: 'Finish', sublabel: 'The final stretch',
-    videos: ['thornystaidarrowcrab','mediumspringgreenunwittingneondwarfgourami']
-  },
+    videos: ['thornystaidarrowcrab', 'mediumspringgreenunwittingneondwarfgourami']
+  }
 ];
 
-// Build flat slide list
+// Flat slide list
 const slides = [];
 SECTIONS.forEach(sec => {
   slides.push({ type: 'section', level: sec.level, label: sec.label, sublabel: sec.sublabel });
   sec.videos.forEach(id => slides.push({ type: 'video', level: sec.level, gifId: id }));
 });
 
-// Embed URL: hd=2 (HD), muted=0 (unmuted/sound on), autoplay=1, controls=1 (native buttons)
-function embedUrl(gifId) {
-  return `https://www.redgifs.com/ifr/${gifId}?hd=2&muted=0&autoplay=1&controls=1`;
+// hd=2 → HD, muted=0 → sound on, autoplay=1, controls=1
+function embedUrl(id) {
+  return `https://www.redgifs.com/ifr/${id}?hd=2&muted=0&autoplay=1&controls=1`;
 }
 
-const feed = document.getElementById('feed');
-const dotsWrap = document.getElementById('dots');
-const iframeMap = {};
+const feed    = document.getElementById('feed');
+const dotsEl  = document.getElementById('dots');
+const iframes = {}; // idx → <iframe>
 
 slides.forEach((slide, idx) => {
+  // ── Slide ──
   const el = document.createElement('div');
+  el.className = 'slide ' + (slide.type === 'section' ? `section-slide level-${slide.level}` : 'video-slide');
   el.dataset.idx = idx;
 
   if (slide.type === 'section') {
-    el.className = `section-header level-${slide.level}`;
     el.innerHTML = `
-      <div class="bg-glow"></div>
-      <div class="label">${slide.label}</div>
-      <div class="sublabel">${slide.sublabel}</div>
+      <div class="glow"></div>
+      <div class="float-logo">S<span>hort</span>s</div>
+      <div class="s-label">${slide.label}</div>
+      <div class="s-sub">${slide.sublabel}</div>
       <div class="scroll-hint">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path d="M12 5v14M5 12l7 7 7-7"/>
         </svg>
-        <span>Scroll</span>
+        <span>Swipe up</span>
       </div>`;
   } else {
-    el.className = 'video-slide';
-    const wrapper = document.createElement('div');
-    wrapper.className = 'video-wrapper';
+    const inner = document.createElement('div');
+    inner.className = 'video-inner';
     const iframe = document.createElement('iframe');
-    // store src, don't load yet
     iframe.dataset.src = embedUrl(slide.gifId);
     iframe.allow = 'autoplay; fullscreen';
     iframe.setAttribute('allowfullscreen', '');
     iframe.setAttribute('scrolling', 'no');
-    wrapper.appendChild(iframe);
-    el.appendChild(wrapper);
-    iframeMap[idx] = iframe;
+    inner.appendChild(iframe);
+    el.appendChild(inner);
+    iframes[idx] = iframe;
   }
 
   feed.appendChild(el);
 
-  // Dot
+  // ── Dot ──
   const dot = document.createElement('div');
-  dot.className = 'dot' + (slide.type === 'section' ? ' section-dot' : '');
+  dot.className = 'dot' + (slide.type === 'section' ? ' s-dot' : '');
   dot.addEventListener('click', () => el.scrollIntoView({ behavior: 'smooth' }));
-  dotsWrap.appendChild(dot);
+  dotsEl.appendChild(dot);
 });
 
-const allDots = Array.from(dotsWrap.children);
+const allDots   = Array.from(dotsEl.children);
 const allSlides = Array.from(feed.children);
 
-// IntersectionObserver: load visible video, unload hidden ones
-const observer = new IntersectionObserver((entries) => {
+// Lazy load / unload iframes, update dots
+const observer = new IntersectionObserver(entries => {
   entries.forEach(entry => {
-    const idx = parseInt(entry.target.dataset.idx, 10);
+    const idx   = parseInt(entry.target.dataset.idx, 10);
     const slide = slides[idx];
 
     if (entry.isIntersecting) {
-      // Update dots
       allDots.forEach((d, i) => d.classList.toggle('active', i === idx));
     }
 
     if (slide.type !== 'video') return;
-    const iframe = iframeMap[idx];
+    const iframe = iframes[idx];
     if (!iframe) return;
 
     if (entry.isIntersecting) {
-      // Load only if not already loaded
-      const currentSrc = iframe.getAttribute('src');
-      if (!currentSrc) {
-        iframe.src = iframe.dataset.src;
-      }
+      if (!iframe.getAttribute('src')) iframe.src = iframe.dataset.src;
     } else {
-      // Unload → kills playback and network
       iframe.removeAttribute('src');
     }
   });
-}, { threshold: 0.55 });
+}, { root: feed, threshold: 0.6 });
 
 allSlides.forEach(el => observer.observe(el));
 </script>
